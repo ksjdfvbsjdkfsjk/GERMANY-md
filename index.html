@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DeutschMeister — Nouns, Verbs & Adjectives</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;900&family=DM+Mono:wght@400;500&family=Unbounded:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="modal-bg" id="levelModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);backdrop-filter:blur(4px);z-index:1000;align-items:center;justify-content:center;">
+  <div class="modal-box"><div style="font-size:28px;font-weight:900;color:#FFCC00;" id="modalTtl">مستوى جديد!</div><div id="modalSub" style="margin:12px 0;">تهانينا</div><button class="modal-cta" onclick="App.closeModal()">تابع اللعب</button></div>
+</div>
+<div class="grid-bg" id="gridBg"></div>
+<div id="app">
+  <div class="topbar">
+    <div class="logo">DeutschMeister <span style="font-size:12px;">🎯</span></div>
+    <div class="xp-wrap"><div class="lv-pill" id="lvPill">Lv.1</div><div class="xp-track"><div class="xp-fill" id="xpFill" style="width:0%"></div></div><div class="xp-num" id="xpNum">0/100 XP</div></div>
+    <div class="mode-switcher">
+      <button class="mode-btn active" id="btnPlay" onclick="App.switchMode('play')">▶ اللعب</button>
+      <button class="mode-btn" id="btnAdmin" onclick="App.switchMode('admin')">⚙ إدارة</button>
+      <button class="mode-btn" id="btnLumi" onclick="App.switchMode('lumi')">✨ LumiWords</button>
+      <button class="mode-btn" id="btnWrite" onclick="App.switchMode('write')">✍️ الكتابة</button>
+      <button class="mode-btn" id="btnPron" onclick="App.switchMode('pron')">🎤 النطق</button>
+    </div>
+    <button class="theme-btn" id="themeBtn" onclick="App.toggleDark()">🌙</button>
+  </div>
+
+  <!-- PLAY PAGE -->
+  <div class="page active" id="playPage">
+    <div style="display:flex;gap:12px;flex-wrap:wrap;">
+      <div class="stat-chip"><div class="stat-val" id="pScore">0</div><div class="stat-lbl">نقاط</div></div>
+      <div class="stat-chip"><div class="stat-val" id="pStreak">0</div><div class="stat-lbl">تتالي</div></div>
+      <div class="stat-chip"><div class="stat-val" id="pCorrect">0</div><div class="stat-lbl">صحيح</div></div>
+      <div class="stat-chip"><div class="stat-val" id="pLives">❤️❤️❤️</div><div class="stat-lbl">أرواح</div></div>
+    </div>
+    <div class="card">
+      <div style="display:flex;gap:20px;flex-wrap:wrap;margin-bottom:14px;">
+        <div><div style="color:#FFCC00;font-weight:800;margin-bottom:6px;">الصعوبة</div><div class="diff-tabs" id="diffTabs"><button class="diff-tab active" onclick="Game.setDiff('easy',this)">سهل</button><button class="diff-tab" onclick="Game.setDiff('medium',this)">متوسط</button><button class="diff-tab" onclick="Game.setDiff('hard',this)">صعب</button></div></div>
+        <div><div style="color:var(--muted);font-size:12px;font-weight:800;margin-bottom:6px;">الوضع</div><div style="display:flex;gap:8px;flex-wrap:wrap;"><div class="tog" id="togTimer" onclick="Game.toggleTimer()"><div class="tog-dot"><div class="tog-knob"></div></div>⏱ مؤقت</div><div class="tog" id="togReview" onclick="Game.toggleReview()"><div class="tog-dot"><div class="tog-knob"></div></div>🔁 مراجعة</div></div></div>
+      </div>
+      <div><div style="color:var(--muted);font-size:12px;font-weight:800;margin-bottom:8px;">التصنيف</div><div class="cat-pills" id="catPills"></div></div>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-bottom:8px;"><span id="progLbl">السؤال 1</span><span id="accLbl">دقة:—</span></div>
+      <div style="display:flex;align-items:center;gap:16px;"><div class="prog-bg"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+      <div id="timerWrap" style="display:none"><svg width="58" height="58" viewBox="0 0 58 58"><circle cx="29" cy="29" r="24" fill="none" stroke="#E8E8E8" stroke-width="4"/><circle id="timerArc" cx="29" cy="29" r="24" fill="none" stroke="#FFCC00" stroke-width="4" stroke-dasharray="150" stroke-dashoffset="0" stroke-linecap="round"/></svg><div style="position:relative;top:-50px;text-align:center;font-weight:900;color:var(--text);" id="timerNum">15</div></div></div>
+    </div>
+    <div id="minWarn" style="display:none;text-align:center;padding:20px;background:#FFF3E0;border-radius:20px;">⚠️ تحتاج إلى 4 كلمات على الأقل!</div>
+    <div class="card" style="text-align:center;padding:40px;">
+      <div id="qCat" style="color:var(--muted);">—</div>
+      <div class="q-type-tag" id="qTypeTag"></div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:12px;">
+        <div class="q-word" id="qWord">—</div>
+        <button class="speak-btn" id="speakPlayBtn" onclick="TTS.speak(document.getElementById('qWord').innerText,'de')" title="استمع للنطق">🔊</button>
+      </div>
+      <div style="color:var(--muted);">اختر المعنى أو التصريف المناسب</div>
+    </div>
+    <div class="ans-grid" id="ansGrid"></div>
+    <div class="card">
+      <div class="card-title">❌ الأخطاء <span id="wrongCountLbl">(0)</span><div style="margin-right:auto;"><button id="reviewPlayBtn" style="display:none;background:#FFCC00;border:none;padding:6px 16px;border-radius:40px;font-weight:800;cursor:pointer;" onclick="Game.startReview()">مراجعة</button><button id="clearWrongBtn" style="display:none;margin-right:8px;background:var(--bg3);border:1px solid var(--border);padding:6px 16px;border-radius:40px;cursor:pointer;color:var(--text);" onclick="Game.clearWrong()">مسح</button></div></div>
+      <div id="wrongList"><div class="review-empty">✨ لا أخطاء بعد</div></div>
+    </div>
+  </div>
+
+  <!-- ADMIN PAGE -->
+  <div class="page" id="adminPage">
+    <div class="admin-stats"><div class="astat"><div class="astat-val" id="aTotal">0</div><div class="astat-lbl">كل الكلمات</div></div><div class="astat"><div class="astat-val" id="aNouns">0</div><div class="astat-lbl">أسماء</div></div><div class="astat"><div class="astat-val" id="aVerbs">0</div><div class="astat-lbl">أفعال</div></div><div class="astat"><div class="astat-val" id="aAdjs">0</div><div class="astat-lbl">صفات</div></div></div>
+    <div class="card">
+      <div class="card-title" id="formTitle">➕ إضافة كلمة (اسم / فعل / صفة)</div>
+      <div class="form-grid">
+        <div class="field"><label>نوع الكلمة *</label><select class="sel" id="fType"><option value="noun">📖 اسم</option><option value="verb">⚡ فعل</option><option value="adj">🎨 صفة</option></select></div>
+        <div class="field" id="articleField"><label>المقالة</label><select class="art-sel" id="fArticle"><option value="">— بدون —</option><option value="der">der 🟡</option><option value="die">die 🔴</option><option value="das">das 🟠</option></select></div>
+        <div class="field"><label>الكلمة الألمانية *</label><input class="inp" id="fWord" placeholder="مثال: lernen"></div>
+        <div class="field"><label>المعنى *</label><input class="inp" id="fMeaning" placeholder="مثال: يتعلم"></div>
+        <div class="field"><label>التصنيف</label><input class="inp" id="fCat" placeholder="مدرسة، منزل..."></div>
+        <div><button class="btn-add" id="formBtn" onclick="Admin.submit()">➕ إضافة</button></div>
+      </div>
+      <div id="editActions" style="display:none;margin-top:12px;"><button class="btn-add" onclick="Admin.cancelEdit()" style="background:#E8E8E8;color:#1A1A1A;">إلغاء</button></div>
+    </div>
+    <div class="card">
+      <div class="card-title" style="justify-content:space-between;flex-wrap:wrap;gap:8px;"><span>📚 القاموس</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button onclick="SaveFile.download()" style="background:#1A1A1A;color:#FFCC00;border:2px solid #FFCC00;padding:8px 18px;border-radius:40px;font-weight:900;cursor:pointer;font-size:13px;font-family:inherit;">💾 حفظ الملف</button>
+          <button onclick="Share.copyLink()" style="background:#FFCC00;border:none;padding:8px 18px;border-radius:40px;font-weight:900;cursor:pointer;font-size:13px;font-family:inherit;">🔗 مشاركة</button>
+        </div>
+      </div>
+      <div id="shareStatus" style="display:none;text-align:center;padding:10px;background:rgba(85,198,2,0.1);border:1px solid #55C602;border-radius:12px;color:#55C602;font-weight:800;margin-bottom:12px;"></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px;"><input class="inp" id="searchInp" placeholder="بحث..." oninput="Admin.render()" style="flex:1;"><select class="sel" id="filterType" onchange="Admin.render()"><option value="">الكل</option><option value="noun">أسماء</option><option value="verb">أفعال</option><option value="adj">صفات</option></select></div>
+      <div style="overflow-x:auto;"><table class="word-table"><thead><tr><th>#</th><th>النوع</th><th>المقالة</th><th>الكلمة</th><th>المعنى</th><th>التصنيف</th><th></th></tr></thead><tbody id="wordTbody"></tbody></table></div>
+      <div id="emptyState" style="display:none;text-align:center;padding:30px;color:var(--muted);">📭 القاموس فارغ!</div>
+      <div class="pagination" id="pgBar"></div>
+    </div>
+  </div>
+
+  <!-- LUMI PAGE -->
+  <div class="page" id="lumiPage">
+    <div class="lumi-orb1"></div><div class="lumi-orb2"></div>
+    <div class="lumi-card" style="margin-bottom:16px;">
+      <div class="lumi-gold-stripe"></div>
+      <div class="lumi-title"><span>✨</span> LumiWords <span>📖</span></div>
+      <div class="lumi-sub">مراجعة ذكية • ركز وتذكر</div>
+      <div class="lumi-word-container" id="lumiWordContainer">
+        <div class="lumi-countdown-overlay" id="lumiCountdownOverlay">
+          <div class="lumi-countdown-num" id="lumiCountdownNum">0</div>
+          <div class="lumi-countdown-label">ثانية حتى الكلمة التالية</div>
+          <div class="lumi-countdown-bar"><div class="lumi-countdown-bar-fill" id="lumiCountdownBarFill" style="width:100%"></div></div>
+        </div>
+        <div class="lumi-word" id="lumiWordDisplay">—</div>
+        <div class="lumi-meaning" id="lumiMeaningDisplay">اختر وقتاً للبدء</div>
+      </div>
+      <div style="margin-bottom:1.2rem;">
+        <div class="lumi-timer-label">⏱️ مؤقت التغيير التلقائي</div>
+        <div class="lumi-timer-buttons" id="lumiTimerBtns">
+          <button class="lumi-timer-btn" data-sec="60">⏲️ 1 دقيقة</button>
+          <button class="lumi-timer-btn" data-sec="180">⏲️ 3 دقائق</button>
+          <button class="lumi-timer-btn" data-sec="300">⏲️ 5 دقائق</button>
+          <button class="lumi-timer-btn" id="lumiStopBtn" style="display:none;" onclick="Lumi.clearTimer()">⏹ إيقاف</button>
+        </div>
+      </div>
+      <div class="lumi-info-chip">
+        <span>🎯 <span id="lumiSelectedCount">0</span> كلمة مختارة</span>
+        <span>⏳ <span id="lumiTimerStatus">غير مفعّل</span></span>
+      </div>
+    </div>
+    <div class="lumi-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+        <div style="color:#FFCC00;font-weight:800;font-size:15px;">📋 اختر الكلمات للمراجعة</div>
+        <div style="display:flex;gap:8px;">
+          <button onclick="Lumi.selectAll()" style="background:rgba(255,204,0,0.15);border:1px solid #FFCC00;color:#FFCC00;padding:5px 14px;border-radius:40px;font-weight:800;cursor:pointer;font-size:12px;font-family:inherit;">تحديد الكل</button>
+          <button onclick="Lumi.selectNone()" style="background:var(--bg3);border:1px solid var(--border);color:var(--muted);padding:5px 14px;border-radius:40px;font-weight:800;cursor:pointer;font-size:12px;font-family:inherit;">إلغاء الكل</button>
+        </div>
+      </div>
+      <div style="margin-bottom:10px;"><input id="lumiSearch" oninput="Lumi.renderWordList()" placeholder="🔍 بحث..."></div>
+      <div id="lumiWordList" style="max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;"></div>
+    </div>
+  </div>
+
+  <!-- WRITE PAGE -->
+  <div class="page" id="writePage">
+    <div class="write-stats">
+      <div class="stat-chip"><div class="stat-val" id="wScore">0</div><div class="stat-lbl">نقاط</div></div>
+      <div class="stat-chip"><div class="stat-val" id="wStreak">🔥0</div><div class="stat-lbl">تتالي</div></div>
+      <div class="stat-chip"><div class="stat-val" id="wCorrect">0</div><div class="stat-lbl">صحيح</div></div>
+      <div class="stat-chip"><div class="stat-val" id="wTotal">0</div><div class="stat-lbl">مجموع</div></div>
+    </div>
+    <div class="card" style="padding:16px 24px;">
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px;"><span id="wProgLbl">التقدم</span><span id="wAccLbl">الدقة: —</span></div>
+      <div class="write-progress-bar"><div class="write-progress-fill" id="wProgFill" style="width:0%"></div></div>
+      <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center;">
+        <span style="font-size:12px;color:var(--muted);font-weight:800;">اتجاه السؤال:</span>
+        <div class="diff-tabs" style="flex:unset;">
+          <button class="diff-tab active" id="wDirDE" onclick="Write.setDir('de',this)">🇩🇪 → عربي</button>
+          <button class="diff-tab" id="wDirAR" onclick="Write.setDir('ar',this)">عربي → 🇩🇪</button>
+          <button class="diff-tab" id="wDirMix" onclick="Write.setDir('mix',this)">🔀 مزيج</button>
+        </div>
+        <div style="margin-right:auto;display:flex;gap:8px;">
+          <button onclick="Write.toggleHints()" id="wHintToggle" style="padding:6px 14px;border-radius:40px;border:1px solid var(--border);background:var(--bg2);color:var(--muted);font-weight:800;cursor:pointer;font-size:12px;font-family:inherit;">💡 تلميح: تشغيل</button>
+          <select id="wCatFilter" onchange="Write.onCatChange()" style="height:34px;padding:0 10px;border-radius:40px;border:1px solid var(--border);background:var(--bg2);color:var(--text);font-size:12px;outline:none;font-family:inherit;"></select>
+        </div>
+      </div>
+    </div>
+    <div id="wMinWarn" style="display:none;text-align:center;padding:20px;background:#FFF3E0;border-radius:20px;">⚠️ أضف كلمات من صفحة الإدارة أولاً!</div>
+    <div class="write-question-card" id="wQuestionCard">
+      <div class="write-prompt-label" id="wPromptLabel">اكتب المعنى بالعربية</div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:14px;">
+        <div class="write-prompt-word" id="wPromptWord">—</div>
+        <button class="speak-btn" id="speakWriteBtn" onclick="Write.speakCurrent()" title="استمع للنطق">🔊</button>
+      </div>
+      <div class="write-prompt-meta" id="wPromptMeta"></div>
+      <div class="write-input-wrap">
+        <input class="write-inp" id="wInput" placeholder="اكتب هنا..." autocomplete="off" spellcheck="false">
+        <div class="write-hint-chips" id="wHintChips"></div>
+      </div>
+      <div class="write-hint-row">
+        <button class="write-hint-btn" id="wHintBtn" onclick="Write.showHint()">💡 تلميح</button>
+        <button class="write-hint-btn" onclick="Write.skipWord()">⏭️ تخطي</button>
+      </div>
+      <button class="write-check-btn" id="wCheckBtn" onclick="Write.check()">✔ تحقق</button>
+      <div class="write-feedback" id="wFeedback"></div>
+      <button class="write-next-btn" id="wNextBtn" onclick="Write.next()">التالي ← </button>
+    </div>
+    <div class="card write-history-card">
+      <div class="card-title">📋 السجل <span id="wHistoryCount" style="font-size:13px;color:var(--muted);font-weight:400;"></span>
+        <button onclick="Write.clearHistory()" style="margin-right:auto;background:var(--bg3);border:1px solid var(--border);padding:4px 14px;border-radius:40px;cursor:pointer;color:var(--muted);font-size:12px;font-weight:800;font-family:inherit;">مسح</button>
+      </div>
+      <div id="wHistoryList"><div class="write-empty">✨ لم تبدأ بعد</div></div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════
+       🎤  PRONUNCIATION PAGE
+  ════════════════════════════════════ -->
+  <div class="page" id="pronPage">
+    <div class="pron-stats-row">
+      <div class="pron-stat-chip"><div class="pron-stat-val" id="pronPracticed">0</div><div class="pron-stat-lbl">تمرين</div></div>
+      <div class="pron-stat-chip"><div class="pron-stat-val" id="pronGreat">0</div><div class="pron-stat-lbl">ممتاز 🌟</div></div>
+      <div class="pron-stat-chip"><div class="pron-stat-val" id="pronStreak">0🔥</div><div class="pron-stat-lbl">تتالي</div></div>
+      <div class="pron-stat-chip"><div class="pron-stat-val" id="pronAvgScore">—</div><div class="pron-stat-lbl">متوسط %</div></div>
+    </div>
+
+    <div class="pron-main-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:16px;">
+        <div id="pronIntenseToggle" class="pron-intense-badge" onclick="Pron.toggleIntense()">
+          🔥 تدريب مكثف: <span id="pronIntenseLbl">إيقاف</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <select id="pronCatFilter" onchange="Pron.onCatChange()" style="height:32px;padding:0 10px;border-radius:40px;border:1px solid var(--border);background:var(--bg2);color:var(--text);font-size:12px;outline:none;font-family:inherit;"></select>
+          <select id="pronTypeFilter" onchange="Pron.renderList()" style="height:32px;padding:0 10px;border-radius:40px;border:1px solid var(--border);background:var(--bg2);color:var(--text);font-size:12px;outline:none;font-family:inherit;">
+            <option value="">كل الأنواع</option><option value="noun">أسماء</option><option value="verb">أفعال</option><option value="adj">صفات</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Step indicator -->
+      <div class="pron-steps">
+        <div class="pron-step active" id="pstep1">
+          <div class="pron-step-circle" id="psc1">👂</div>
+          <div class="pron-step-label">استمع</div>
+        </div>
+        <div class="pron-step-line" id="psline1"></div>
+        <div class="pron-step" id="pstep2">
+          <div class="pron-step-circle" id="psc2">🎤</div>
+          <div class="pron-step-label">كرر</div>
+        </div>
+        <div class="pron-step-line" id="psline2"></div>
+        <div class="pron-step" id="pstep3">
+          <div class="pron-step-circle" id="psc3">📊</div>
+          <div class="pron-step-label">النتيجة</div>
+        </div>
+      </div>
+
+      <!-- Word display -->
+      <div class="pron-word-section">
+        <div id="pronTypeBadge" class="pron-type-badge">📖 اسم</div>
+        <div>
+          <div id="pronArticlePill" class="pron-article-pill" style="display:none;">der</div>
+        </div>
+        <div class="pron-big-word" id="pronBigWord">—</div>
+        <div class="pron-meaning" id="pronMeaning">اختر كلمة للبدء</div>
+      </div>
+
+      <!-- Phonetic breakdown -->
+      <div class="pron-phonetic-card" id="pronPhoneticCard" style="display:none;">
+        <div class="pron-phonetic-title">🔤 تفكيك الكلمة صوتياً</div>
+        <div class="pron-phonetic-word" id="pronPhoneticLetters"></div>
+        <div class="pron-phonetic-tips" id="pronPhoneticTips"></div>
+      </div>
+
+      <hr class="pron-divider">
+
+      <!-- STEP 1: LISTEN -->
+      <div class="pron-listen-section" id="pronListenSection">
+        <div style="font-size:12px;font-weight:800;color:var(--muted);letter-spacing:1px;margin-bottom:12px;">① استمع للنطق الصحيح</div>
+        <button class="pron-play-btn" id="pronPlayBtn" onclick="Pron.playWord()">🔊</button>
+        <div class="pron-wave" id="pronWave">
+          <div class="pron-wave-bar"></div><div class="pron-wave-bar"></div><div class="pron-wave-bar"></div>
+          <div class="pron-wave-bar"></div><div class="pron-wave-bar"></div><div class="pron-wave-bar"></div>
+          <div class="pron-wave-bar"></div><div class="pron-wave-bar"></div><div class="pron-wave-bar"></div>
+        </div>
+        <div class="pron-speed-row">
+          <span style="font-size:11px;color:var(--muted);font-weight:800;line-height:2.2;">السرعة:</span>
+          <button class="pron-speed-btn" data-rate="0.45" onclick="Pron.setRate(0.45,this)">🐢 بطيء جداً</button>
+          <button class="pron-speed-btn active" data-rate="0.82" onclick="Pron.setRate(0.82,this)">🚶 عادي</button>
+          <button class="pron-speed-btn" data-rate="1.05" onclick="Pron.setRate(1.05,this)">🏃 سريع</button>
+        </div>
+        <div style="margin-top:14px;">
+          <button class="pron-listen-ready" id="pronReadyBtn" onclick="Pron.goToRecord()">✅ جاهز للتسجيل ←</button>
+          <div style="font-size:11px;color:var(--muted);margin-top:6px;">استمع أولاً ثم اضغط للمتابعة</div>
+        </div>
+        <div class="pron-tts-warn" id="pronTtsWarn">⚠️ جرب Chrome أو Edge لأفضل تجربة</div>
+      </div>
+
+      <!-- STEP 2: RECORD -->
+      <div class="pron-record-section" id="pronRecordSection">
+        <div style="font-size:12px;font-weight:800;color:var(--muted);letter-spacing:1px;margin-bottom:12px;">② كرر الكلمة بصوتك</div>
+        <div class="pron-repeat-row" id="pronRepeatDots" style="display:none;margin-bottom:12px;"></div>
+        <button class="pron-record-btn" id="pronRecordBtn" onclick="Pron.toggleRecord()">🎤</button>
+        <div class="pron-mic-wave" id="pronMicWave">
+          <div class="pron-mic-bar"></div><div class="pron-mic-bar"></div><div class="pron-mic-bar"></div>
+          <div class="pron-mic-bar"></div><div class="pron-mic-bar"></div><div class="pron-mic-bar"></div>
+          <div class="pron-mic-bar"></div><div class="pron-mic-bar"></div><div class="pron-mic-bar"></div>
+          <div class="pron-mic-bar"></div><div class="pron-mic-bar"></div><div class="pron-mic-bar"></div>
+          <div class="pron-mic-bar"></div><div class="pron-mic-bar"></div><div class="pron-mic-bar"></div>
+          <div class="pron-mic-bar"></div>
+        </div>
+        <div class="pron-record-status" id="pronRecordStatus">اضغط الزر للبدء بالتسجيل</div>
+        <div class="pron-no-mic" id="pronNoMic">🎤 المتصفح لا يدعم الميكروفون — يمكنك التقييم يدوياً</div>
+        <div style="margin-top:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+          <button onclick="Pron.goToListen()" style="padding:8px 18px;border-radius:40px;border:1px solid var(--border);background:var(--bg2);color:var(--muted);font-weight:800;cursor:pointer;font-size:12px;font-family:inherit;transition:0.2s;">← استمع مجدداً</button>
+          <button onclick="Pron.showManualRate()" style="padding:8px 18px;border-radius:40px;border:1px solid var(--border);background:var(--bg2);color:var(--muted);font-weight:800;cursor:pointer;font-size:12px;font-family:inherit;transition:0.2s;">✋ تقييم يدوي</button>
+        </div>
+      </div>
+
+      <!-- STEP 3: RESULT -->
+      <div class="pron-result-section" id="pronResultSection">
+        <div style="font-size:12px;font-weight:800;color:var(--muted);letter-spacing:1px;margin-bottom:14px;">③ نتيجة نطقك</div>
+        <div class="pron-score-circle" id="pronScoreCircle">
+          <svg viewBox="0 0 110 110">
+            <circle class="pron-ring-track" cx="55" cy="55" r="46"/>
+            <circle class="pron-ring-fill" id="pronRingFill" cx="55" cy="55" r="46" stroke="#FFCC00" stroke-dasharray="289" stroke-dashoffset="289"/>
+          </svg>
+          <div class="pron-score-num" id="pronScoreNum">—</div>
+          <div class="pron-score-pct">%</div>
+        </div>
+        <div class="pron-compare-grid" id="pronCompareGrid" style="display:none;">
+          <div class="pron-compare-box">
+            <div class="pron-compare-label">🎯 الكلمة الصحيحة</div>
+            <div class="pron-compare-text" id="pronTargetText">—</div>
+          </div>
+          <div class="pron-compare-box">
+            <div class="pron-compare-label">🎤 ما قلته</div>
+            <div class="pron-compare-text" id="pronSaidText">—</div>
+          </div>
+        </div>
+        <div class="pron-char-diff" id="pronCharDiff"></div>
+        <div class="pron-result-msg" id="pronResultMsg" style="display:none;"></div>
+        <div class="pron-self-rate" id="pronSelfRate" style="display:none;">
+          <div class="pron-self-rate-title">قيّم نطقك يدوياً:</div>
+          <div class="pron-self-btns">
+            <button class="pron-self-btn great" onclick="Pron.applyScore('great',100)">🌟 ممتاز</button>
+            <button class="pron-self-btn ok" onclick="Pron.applyScore('ok',65)">👍 جيد</button>
+            <button class="pron-self-btn retry" onclick="Pron.applyScore('retry',30)">🔄 أعد</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation -->
+      <div class="pron-nav-row">
+        <button class="pron-nav-btn" onclick="Pron.prev()">← السابق</button>
+        <button class="pron-nav-btn" onclick="Pron.skipWord()" style="color:var(--muted);">⏭ تخطي</button>
+        <button class="pron-nav-btn primary" id="pronNextBtn" onclick="Pron.next()">التالي →</button>
+      </div>
+    </div>
+
+    <!-- Detail stats -->
+    <div class="card">
+      <div class="card-title">📊 إحصائيات تفصيلية</div>
+      <div class="pron-detail-stats">
+        <div class="pron-detail-stat"><div class="pron-detail-stat-val" id="pronTotalAttempts">0</div><div class="pron-detail-stat-lbl">محاولة</div></div>
+        <div class="pron-detail-stat"><div class="pron-detail-stat-val" id="pronBestStreak">0</div><div class="pron-detail-stat-lbl">أفضل تتالي</div></div>
+        <div class="pron-detail-stat"><div class="pron-detail-stat-val" id="pronHardestWord" style="font-size:12px;">—</div><div class="pron-detail-stat-lbl">أصعب كلمة</div></div>
+      </div>
+    </div>
+
+    <!-- Word list -->
+    <div class="pron-list-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <div class="card-title" style="margin-bottom:0;">📚 الكلمات</div>
+        <input id="pronSearch" class="inp" style="height:32px;max-width:140px;font-size:12px;" placeholder="🔍 بحث..." oninput="Pron.renderList()">
+      </div>
+      <div class="pron-word-list" id="pronWordList"></div>
+    </div>
+  </div>
+
+</div><!-- end #app -->
+
+<script src="script.js">
+</script>
+</body>
+</html>
